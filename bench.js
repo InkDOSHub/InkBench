@@ -4,7 +4,7 @@
 // to build a comparison PDF. Everything that happens goes to a log the user can copy or save.
 (function () {
   "use strict";
-  var BENCH_VERSION = 14;
+  var BENCH_VERSION = 15; // 15: net.download skips the Hub offline copy; screen size fixed
   var $ = function (id) { return document.getElementById(id); };
   var t00 = performance.now(), LOG = [];
   function log(m) {
@@ -308,7 +308,7 @@
     var am = g.match(/Apple (M\d[^,)·]*)/);
     i.chip = am ? "Apple " + am[1].trim() : /apple/i.test(g) || /iPhone|iPad|Mac/.test(i.device) ? "Apple silicon (" + (i.device === "iPhone" || i.device === "iPad" ? "A/M series" : "M series or Intel") + ", exact model hidden by the browser)" :
       /nvidia|geforce|rtx/i.test(g) ? "PC with NVIDIA GPU" : /radeon|amd/i.test(g) ? "PC with AMD GPU" : /intel/i.test(g) ? "Intel" : /adreno|qualcomm/i.test(g) ? "Qualcomm Snapdragon" : /mali/i.test(g) ? "ARM (Mali GPU)" : "unknown";
-    i.screen = screen.width + "x" + screen.height + " @" + devicePixelRatio + "x · window " + innerWidth + "x" + innerHeight;
+    i.screen = window.screen.width + "x" + window.screen.height + " @" + devicePixelRatio + "x · window " + innerWidth + "x" + innerHeight;
     var cn = n.connection; i.connection = cn ? [cn.effectiveType, cn.type, cn.downlink != null ? cn.downlink + " Mbit/s (browser estimate)" : "", cn.rtt != null ? "rtt " + cn.rtt + " ms" : ""].filter(Boolean).join(" · ") : "not exposed";
     i.crossOriginIsolated = !!window.crossOriginIsolated;
     i.userAgent = ua;
@@ -371,7 +371,7 @@
     for (var k = 0; k < 7; k++) { var t0 = performance.now(); try { await fetch("/favicon.ico?r=" + Math.random(), { method: "HEAD", cache: "no-store" }); lat.push(performance.now() - t0); } catch (e) { log("latency fetch: " + err(e)); } }
     lat.shift(); lat.sort(function (a, b) { return a - b; });
     M("net.latency", lat.length ? lat[lat.length >> 1] : null, lat.length ? "median of " + lat.length : "failed");
-    var url = "/apps/video/cortar/ffmpeg-core/ffmpeg-core.wasm?nocache=" + Date.now();
+    var url = "/apps/video/cortar/ffmpeg-core/ffmpeg-core.wasm?inkoff=1&nocache=" + Date.now(); // inkoff: the Hub service worker lets it go to the network (no offline copy)
     var t1 = performance.now(), r = await fetch(url, { cache: "no-store" }), ttfb = performance.now() - t1;
     if (!r.ok) throw new Error("HTTP " + r.status);
     var rd = r.body.getReader(), parts = [], total = 0, last = performance.now(), gap = 0, win = last, wbytes = 0, peak = 0;
